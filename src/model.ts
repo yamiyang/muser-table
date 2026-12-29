@@ -79,16 +79,17 @@ export function layout(columns: Columns, width: number, scrollLeft = 0) {
 }
 
 const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
-export function sortRows<T extends Row>(rows: readonly T[], sort: Sort): readonly T[] {
+export function sortRows<T extends Row>(rows: readonly T[], sort: Sort, locale?: string): readonly T[] {
   const { key, direction } = sort;
   if (!direction) return rows;
+  const order = locale ? new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }) : collator;
   return [...rows].sort((a, b) => {
     const av = a[key],
       bv = b[key];
     if (av == null || bv == null) return Number(av == null) - Number(bv == null);
     return (
       direction *
-      (typeof av === 'number' && typeof bv === 'number' ? av - bv : collator.compare(String(av), String(bv)))
+      (typeof av === 'number' && typeof bv === 'number' ? av - bv : order.compare(String(av), String(bv)))
     );
   });
 }
