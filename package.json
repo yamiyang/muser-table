@@ -17,10 +17,12 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "muser": "^2.0.0-dev.0"
+    "muser": "^2.0.0-dev.0",
+    "muser-text": "^2.0.0-dev.0"
   },
   "devDependencies": {
     "typescript": "4.9.5",
-    "muser": "file:../muser"
+    "muser": "file:../muser",
+    "muser-text": "file:../muser-text"
   }
 }

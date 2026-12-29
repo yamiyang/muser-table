@@ -4,7 +4,7 @@
 
 **Muser Table** paints just the visible rows of a Canvas grid. Scroll through 100,000 records, sort by a header, pin columns and render Muser components inside cells.
 
-[Website](https://yamiyang.github.io/muser/?lang=en) · [Install](https://yamiyang.github.io/muser/?lang=en#/docs/ecosystem) · [Try the grid](https://yamiyang.github.io/muser/?lang=en#/examples/table) · [Grid guide](https://yamiyang.github.io/muser/?lang=en#/docs/table)
+[Website](https://yamiyang.github.io/muser/?lang=en) · [Install](https://yamiyang.github.io/muser/?lang=en#/docs/ecosystem) · [Typography](https://yamiyang.github.io/muser/?lang=en#/docs/text) · [Try the grid](https://yamiyang.github.io/muser/?lang=en#/examples/table) · [Grid guide](https://yamiyang.github.io/muser/?lang=en#/docs/table)
 
 [![A sortable table of inventory records](docs/table-en.png)](https://yamiyang.github.io/muser/?lang=en#/examples/table)
 

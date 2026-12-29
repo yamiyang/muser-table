@@ -1,3 +1,4 @@
+import { brushLabel } from 'muser-text';
 import { Brush, Element, useElement } from 'muser';
 import { Columns, Row, TableConfig, Sort, Direction, visibleRows, layout } from './model';
 
@@ -14,9 +15,13 @@ function clip(b: Brush, field: Field, top: number, height: number, pr: number, d
     ctx.restore();
   }
 }
-function labelX(field: Field, padding: number) {
+// Anchor to the whole column so horizontal scrolling clips rather than reflows the label.
+function labelBox(field: Field, padding: number, y: number, header = false): [number, number, number?] {
   const { x, col } = field;
-  return x + (col.align === 'right' ? col.width - padding : col.align === 'center' ? col.width / 2 : padding);
+  const left = x + padding;
+  const right = x + col.width - (header && col.sortable ? 25 : padding);
+  const anchor = col.align === 'right' ? right : col.align === 'center' ? (left + right) / 2 : left;
+  return [anchor, y, !header && col.overflow === 'clip' ? undefined : right - left];
 }
 
 export interface HeaderProps {
@@ -68,7 +73,7 @@ export class TableHeader extends Element<HeaderProps> {
           const mid = height / 2,
             active = key === sort.key ? sort.direction : 0;
           const ink = active ? colors.accent ?? '#096950' : colors.text ?? '#60716c';
-          b.text(col.label, [labelX(field, 16), mid], {
+          brushLabel(b, this.PR, col.label, labelBox(field, 16, mid, true), {
             textBaseline: 'middle',
             textAlign: col.align ?? 'left',
             font: '600 12pr system-ui, sans-serif',
@@ -164,7 +169,7 @@ export class TableElement extends Element<TableProps> {
                 y: top + (h - (value.config.height ?? h)) / 2,
               });
             } else {
-              b.text(String(value ?? ''), [labelX(field, padding), top + h / 2], {
+              brushLabel(b, this.PR, String(value ?? ''), labelBox(field, padding, top + h / 2), {
                 textBaseline: 'middle',
                 textAlign: col.align ?? 'left',
                 font: config.font ?? '13pr system-ui, sans-serif',

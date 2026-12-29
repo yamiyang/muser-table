@@ -12,6 +12,8 @@ export interface Column {
   fixed?: boolean | 'left' | 'right';
   align?: 'left' | 'center' | 'right';
   sortable?: boolean;
+  /** Plain cells default to ellipsis. Clip keeps the full run under the column mask. */
+  overflow?: 'ellipsis' | 'clip';
   formatter?: (row: Row, index: number) => Cell | string | number | boolean | null | undefined;
   childs?: Columns;
 }
