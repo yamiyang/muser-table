@@ -30,6 +30,8 @@ export interface TableConfig {
   rowHeight?: number;
   font?: string;
   padding?: number;
+  background?: string;
+  gridColor?: string;
   foreground?: string;
   activeColor?: string;
 }

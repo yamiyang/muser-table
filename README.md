@@ -15,3 +15,7 @@ header.init({config:fields,onSort:sort=>body.init({data:sortRows(rows,sort),data
 列配置可使用 fixed、align、sortable、formatter。formatter(row,index) 返回值或含 element、config、props 的自定义组件描述。滚出可视区的自定义组件会被销毁，持久选择状态应保存在数据模型中。表头支持 onSort 与原有 onIncreaseSort、onDecreaseSort、onCancel 回调。滚动时请同步传入表头与表体的 scrollLeft。固定行高，单层表头。
 
 getTableWidth 计算总宽，splitTableDataConfig 将列分成左、中、右三个区域。sortRows 返回排序副本，方向 0 恢复源顺序。可通过 table.range 获得从 start 到 end 的可视范围，end 不包含在内。
+
+## 画布配色
+
+TableHeader 接受可选的 `colors` 对象，其中 background、text、accent、line 分别控制表头背景、文字、排序高亮和分隔线。TableElement 的 config 新增 background 和 gridColor，配合 foreground、activeColor 可切换明暗主题。省略时沿用原有配色。见 [官网示例](../muser-site/index.html#/examples) 中的数据表格。

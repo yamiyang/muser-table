@@ -20,6 +20,7 @@ function labelX(field: Field, padding: number) {
 }
 
 export interface HeaderProps {
+  colors?: { background?: string; text?: string; accent?: string; line?: string };
   config: Columns;
   scrollLeft?: number;
   sort?: Sort;
@@ -58,15 +59,15 @@ export class TableHeader extends Element<HeaderProps> {
   render() {
     return (b: Brush) => {
       const { width, height } = this.config;
-      const { config, scrollLeft } = this.props;
+      const { config, scrollLeft, colors = {} } = this.props;
       const sort = this.props.sort ?? this.state.sort;
-      b.rect([0, 0, width, height], { fillStyle: '#f4f7f6' });
+      b.rect([0, 0, width, height], { fillStyle: colors.background ?? '#f4f7f6' });
       for (const field of layout(config, width, scrollLeft)) {
         const { key, col, x } = field;
         clip(b, field, 0, height, this.PR, () => {
           const mid = height / 2,
             active = key === sort.key ? sort.direction : 0;
-          const ink = active ? '#096950' : '#60716c';
+          const ink = active ? colors.accent ?? '#096950' : colors.text ?? '#60716c';
           b.text(col.label, [labelX(field, 16), mid], {
             textBaseline: 'middle',
             textAlign: col.align ?? 'left',
@@ -88,7 +89,7 @@ export class TableHeader extends Element<HeaderProps> {
           }
         });
       }
-      b.rect([0, height - 1, width, 1], { fillStyle: '#dfe6e3' });
+      b.rect([0, height - 1, width, 1], { fillStyle: colors.line ?? '#dfe6e3' });
     };
   }
 }
@@ -143,7 +144,7 @@ export class TableElement extends Element<TableProps> {
       const { start, end, offset } = this.range;
       const columns = layout(dataConfig, width, scrollLeft);
       const live = new Set<string>();
-      b.rect([0, 0, width, height], { fillStyle: '#fff' });
+      b.rect([0, 0, width, height], { fillStyle: config.background ?? '#fff' });
       for (let i = start; i < end; i++) {
         const top = i * h - offset,
           row = data[i],
@@ -171,9 +172,9 @@ export class TableElement extends Element<TableProps> {
               });
             }
           });
-          if (config.border) b.rect([field.end - 1, top, 1, h], { fillStyle: '#e5ebe8' });
+          if (config.border) b.rect([field.end - 1, top, 1, h], { fillStyle: config.gridColor ?? '#e5ebe8' });
         }
-        b.rect([0, top + h - 1, width, 1], { fillStyle: '#e8edea' });
+        b.rect([0, top + h - 1, width, 1], { fillStyle: config.gridColor ?? '#e8edea' });
       }
       // Keep custom cell instances bounded by the viewport.
       for (const key of Object.keys(this.childMap))
