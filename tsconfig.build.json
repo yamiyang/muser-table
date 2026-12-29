@@ -1,11 +1,1 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "noEmit": false,
-    "declaration": true
-  },
-  "paths": {
-    "@/*": ["src/*"],
-  },
-  "include": ["./src"]
-}
+{ "extends": "./tsconfig.json" }
