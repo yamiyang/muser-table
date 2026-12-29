@@ -1,0 +1,12 @@
+name: Canvas CI
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: yamiyang/muser/.github/workflows/suite.yml@master
