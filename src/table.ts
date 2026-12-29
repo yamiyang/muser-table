@@ -1,131 +1,186 @@
-import { Element, useElement, ElementConfig } from 'muser';
-import RenderRow from './components/table-row';
-import { getTableWidth } from './lib/config';
-import { TableConfig, TableDataConfig } from './const/common';
+import { Brush, Element, useElement } from 'muser';
+import { Columns, Row, TableConfig, Sort, Direction, visibleRows, layout } from './model';
 
-interface TableProps {
-  data: { [key: string]: number | string }[];
-  config: TableConfig;
-  dataConfig: TableDataConfig;
-  scrollTop: number;
-  activate: number;
-  onActivate: Function;
-}
-export default class TableElement extends Element<TableProps> {
-  constructor(config: ElementConfig) {
-    super({ ...config, alpha: true });
+type Field = ReturnType<typeof layout>[number];
+function clip(b: Brush, field: Field, top: number, height: number, pr: number, draw: () => void) {
+  const ctx = b.ctx;
+  ctx.save();
+  try {
+    ctx.beginPath();
+    ctx.rect(field.start * pr, top * pr, (field.end - field.start) * pr, height * pr);
+    ctx.clip();
+    draw();
+  } finally {
+    ctx.restore();
   }
+}
+function labelX(field: Field, padding: number) {
+  const { x, col } = field;
+  return x + (col.align === 'right' ? col.width - padding : col.align === 'center' ? col.width / 2 : padding);
+}
 
-  render({ props }: TableElement) {
-    let renderedRange =0;
-
-    const handleActivate = (line: number) => {
-      const { onActivate } = props;
-      onActivate && onActivate(line);
-    };
-
-    return [
-      // 主渲染
-      // (brush: Brush) => {
-      //   const start = performance.now();
-      //   const { data: tableData, dataConfig, config } = props;
-      //   const { stripe, border } = config;
-
-      //   TableGridFunc({
-      //     num: tableData.length,
-      //     config: dataConfig,
-      //     stripe,
-      //     border,
-      //   })(brush);
-
-      //   console.log(`render: ${(performance.now() - start).toFixed(2)}`)
-      // },
-
-      // 滚动插入
-      () => {
-        const start = performance.now();
-        const { data: tableData, dataConfig, config, scrollTop = 0 } = props;
-        const { rowHeight: HEIGHT = 40 } = config;
-
-        const visibleRange = Math.ceil(scrollTop / HEIGHT) + Math.min(20, tableData.length);
-        if (visibleRange <= renderedRange + 5) {
-          return;
-        }
-
-        const tableWidth = getTableWidth(dataConfig);
-
-        const renderRange = Math.min(visibleRange, tableData.length);
-        for (let index = renderedRange; index < renderRange; index += 1) {
-          const row = tableData[index];
-          const renderRow = useElement(RenderRow, {
-            width: tableWidth, height: HEIGHT,
-            key: `render-row-${index}`,
+export interface HeaderProps {
+  config: Columns;
+  scrollLeft?: number;
+  sort?: Sort;
+  onSort?: (sort: Sort) => void;
+  onIncreaseSort?: (key: string) => void;
+  onDecreaseSort?: (key: string) => void;
+  onCancel?: () => void;
+}
+export class TableHeader extends Element<HeaderProps> {
+  state: { sort: Sort } = { sort: { key: '', direction: 0 } };
+  private field(x: number) {
+    return layout(this.props.config, this.config.width, this.props.scrollLeft).find(
+      (item) => x >= item.start && x < item.end
+    );
+  }
+  created() {
+    this.addEventListener('mousemove', ({ x }) =>
+      this.changeCursor(this.field(x)?.col.sortable ? 'pointer' : 'default')
+    );
+    this.addEventListener('click', ({ x }) => {
+      const field = this.field(x);
+      if (!field?.col.sortable) return;
+      const sort = this.props.sort ?? this.state.sort;
+      const dir = sort.key === field.key ? sort.direction : 0;
+      this.handleSort(field.key, dir === 0 ? 1 : dir === 1 ? -1 : 0);
+    });
+  }
+  handleSort(key: string, direction: Direction) {
+    const sort = { key, direction };
+    if (!this.props.sort) void this.setState({ sort });
+    this.props.onSort?.(sort);
+    if (direction === 1) this.props.onIncreaseSort?.(key);
+    else if (direction === -1) this.props.onDecreaseSort?.(key);
+    else this.props.onCancel?.();
+  }
+  render() {
+    return (b: Brush) => {
+      const { width, height } = this.config;
+      const { config, scrollLeft } = this.props;
+      const sort = this.props.sort ?? this.state.sort;
+      b.rect([0, 0, width, height], { fillStyle: '#f4f7f6' });
+      for (const field of layout(config, width, scrollLeft)) {
+        const { key, col, x } = field;
+        clip(b, field, 0, height, this.PR, () => {
+          const mid = height / 2,
+            active = key === sort.key ? sort.direction : 0;
+          const ink = active ? '#096950' : '#60716c';
+          b.text(col.label, [labelX(field, 16), mid], {
+            textBaseline: 'middle',
+            textAlign: col.align ?? 'left',
+            font: '600 12pr system-ui, sans-serif',
+            fillStyle: ink,
           });
-          renderRow({
-            row,
-            line: index,
-            config: dataConfig,
-            tableConfig: config,
-            activate: false,
-            onActivate: () => handleActivate(index),
-          })
-            .paste({ x: 0, y: index * HEIGHT });
+          if (col.sortable) {
+            const cx = x + col.width - 15;
+            for (const sign of [-1, 1]) {
+              b.poly(
+                [
+                  [cx - 3, mid + sign * 1.5],
+                  [cx + 3, mid + sign * 1.5],
+                  [cx, mid + sign * 5.5],
+                ],
+                { fillStyle: active === -sign ? ink : '#adbbb6' }
+              );
+            }
+          }
+        });
+      }
+      b.rect([0, height - 1, width, 1], { fillStyle: '#dfe6e3' });
+    };
+  }
+}
+
+export interface TableProps {
+  data: readonly Row[];
+  dataConfig: Columns;
+  config?: TableConfig;
+  scrollTop?: number;
+  scrollLeft?: number;
+  activate?: number;
+  onActivate?: (index: number) => void;
+  onRowClick?: (row: Row, index: number) => void;
+}
+export class TableElement extends Element<TableProps> {
+  state = { hover: -1 };
+  get range() {
+    return visibleRows(
+      this.props.data.length,
+      this.config.height,
+      this.props.config?.rowHeight ?? 40,
+      this.props.scrollTop ?? 0
+    );
+  }
+  private index(y: number) {
+    return Math.floor((y + this.range.offset) / (this.props.config?.rowHeight ?? 40));
+  }
+  created() {
+    const leave = () => {
+      void this.setState({ hover: -1 });
+    };
+    this.addEventListener('out', leave);
+    this.addEventListener('mouseleave', leave);
+    this.addEventListener('mousemove', ({ y }) => {
+      const i = this.index(y);
+      if (i === this.state.hover) return;
+      if (!this.props.data[i]) return leave();
+      void this.setState({ hover: i });
+      this.props.onActivate?.(i);
+    });
+    this.addEventListener('click', ({ y }) => {
+      const i = this.index(y),
+        row = this.props.data[i];
+      if (row) this.props.onRowClick?.(row, i);
+    });
+  }
+  render() {
+    return (b: Brush) => {
+      const { width, height } = this.config;
+      const { data, dataConfig, config = {}, scrollLeft, activate } = this.props;
+      const { rowHeight: h = 40, padding = 16 } = config;
+      const { start, end, offset } = this.range;
+      const columns = layout(dataConfig, width, scrollLeft);
+      const live = new Set<string>();
+      b.rect([0, 0, width, height], { fillStyle: '#fff' });
+      for (let i = start; i < end; i++) {
+        const top = i * h - offset,
+          row = data[i],
+          active = activate === i || this.state.hover === i;
+        if (active || (config.stripe && i % 2))
+          b.rect([0, top, width, h], { fillStyle: active ? config.activeColor ?? '#edf7f2' : '#f8faf9' });
+        for (const field of columns) {
+          const { key, col } = field;
+          const value = col.formatter ? col.formatter(row, i) : row[key];
+          clip(b, field, top, h, this.PR, () => {
+            if (value && typeof value === 'object') {
+              const id = key + ':' + i;
+              live.add(id);
+              const cell = useElement(value.element, { ...value.config, key: id });
+              cell({ activate: active, ...value.props }).paste({
+                x: field.x + padding,
+                y: top + (h - (value.config.height ?? h)) / 2,
+              });
+            } else {
+              b.text(String(value ?? ''), [labelX(field, padding), top + h / 2], {
+                textBaseline: 'middle',
+                textAlign: col.align ?? 'left',
+                font: config.font ?? '13pr system-ui, sans-serif',
+                fillStyle: config.foreground ?? '#24342e',
+              });
+            }
+          });
+          if (config.border) b.rect([field.end - 1, top, 1, h], { fillStyle: '#e5ebe8' });
         }
-        renderedRange = visibleRange;
-
-        console.log(`insert: ${(performance.now() - start).toFixed(2)}`)
-      },
-
-      // // 更新
-      // (brush: Brush) => {
-      //   const start = performance.now();
-      //   const { data: tableData, dataConfig, config, activate: defaultActivate = -1 } = props;
-      //   const { activeIndex } = state;
-      //   const { stripe, border } = config;
-      //   const finalActiveIndex = defaultActivate !== -1 ? defaultActivate : activeIndex;
-
-      //   const tableWidth = getTableWidth(dataConfig);
-
-      //   if (finalActiveIndex === -1 || finalActiveIndex >= tableData.length) {
-      //     return;
-      //   }
-        
-      //   if (lastIndex !== -1 && lastIndex !== finalActiveIndex) {
-      //     const renderRow = useElement(RenderRow, {
-      //       width: tableWidth, height: HEIGHT,
-      //       key: `render-row-${lastIndex}`,
-      //     });
-      //     renderRow({
-      //       row: tableData[lastIndex],
-      //       line: lastIndex,
-      //       config: dataConfig,
-      //       activate: false,
-      //     })
-      //       .paste({ x: 0, y: lastIndex * HEIGHT });
-      //   }
-
-      //   const renderRow = useElement(RenderRow, {
-      //     width: tableWidth, height: HEIGHT,
-      //     key: `render-row-${finalActiveIndex}`, // 对激活状态进行缓存
-      //   });
-      //   renderRow({
-      //     row: tableData[finalActiveIndex],
-      //     line: finalActiveIndex,
-      //     config: dataConfig,
-      //     activate: true,
-      //   })
-      //     .paste({ x: 0, y: finalActiveIndex * HEIGHT });
-
-      //   TableGridFunc({
-      //     num: tableData.length,
-      //     config: dataConfig,
-      //     stripe,
-      //     border,
-      //   })(brush);
-
-      //   lastIndex = finalActiveIndex;
-      //   //console.log(`update: ${(performance.now() - start).toFixed(2)}`)
-      // },
-    ];
+        b.rect([0, top + h - 1, width, 1], { fillStyle: '#e8edea' });
+      }
+      // Keep custom cell instances bounded by the viewport.
+      for (const key of Object.keys(this.childMap))
+        if (!live.has(key)) {
+          this.childMap[key].destroy();
+          delete this.childMap[key];
+        }
+    };
   }
 }
