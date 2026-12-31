@@ -1,7 +1,7 @@
 {
-  "name": "muser-table",
+  "name": "motmot-table",
   "version": "2.0.0-dev.0",
-  "description": "Viewport-based Canvas tables for Muser",
+  "description": "Viewport-based Canvas tables for Motmot",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
@@ -11,18 +11,18 @@
   "author": "",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yamiyang/muser-table.git"
+    "url": "git+https://github.com/yamiyang/motmot-table.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "muser": "^2.0.0-dev.0",
-    "muser-text": "^2.0.0-dev.0"
+    "motmot": "^2.0.0-dev.0",
+    "motmot-text": "^2.0.0-dev.0"
   },
   "devDependencies": {
     "typescript": "4.9.5",
-    "muser": "file:../muser",
-    "muser-text": "file:../muser-text"
+    "motmot": "file:../motmot",
+    "motmot-text": "file:../motmot-text"
   }
 }

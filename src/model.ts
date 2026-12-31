@@ -1,4 +1,4 @@
-import type { Element, ElementConfig } from 'muser';
+import type { Element, ElementConfig } from 'motmot/core';
 
 export type Row = Record<string, string | number | boolean | null | undefined>;
 export interface Cell {

@@ -1,5 +1,5 @@
-import { brushLabel } from 'muser-text';
-import { Brush, Element, useElement } from 'muser';
+import { brushLabel } from 'motmot-text';
+import { Brush, Element, useElement } from 'motmot/core';
 import { Columns, Row, TableConfig, Sort, Direction, visibleRows, layout } from './model';
 
 type Field = ReturnType<typeof layout>[number];
