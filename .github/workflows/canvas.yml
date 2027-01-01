@@ -9,4 +9,4 @@ permissions:
   contents: read
 jobs:
   tests:
-    uses: yamiyang/motmot/.github/workflows/suite.yml@master
+    uses: yamiyang/kinyo/.github/workflows/suite.yml@master
