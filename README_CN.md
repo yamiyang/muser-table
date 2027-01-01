@@ -8,4 +8,4 @@
 
 [![可排序的库存表格](docs/table-zh.png)](https://yamiyang.github.io/kinyo/?lang=zh#/examples/table)
 
-[列布局](src/model.ts) · [渲染器](src/table.ts) · [Kinyo 生态](https://github.com/yamiyang/kinyo/blob/master/README_CN.md)
+[列布局](src/model.ts) · [渲染器](src/table.ts) · [Kinyo 生态](https://github.com/yamiyang/kinyo/blob/main/README_CN.md)
